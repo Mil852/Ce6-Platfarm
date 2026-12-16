@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مشاريع المستوى السادس</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--ink:#14173a;--bg:#f2f5ff;--blue:#2b3fd6;--sun:#ffc83d;--card:#fff;--muted:#5b6082}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,Cairo,system-ui,sans-serif}
+h1,h2,h3,button{font-family:Fredoka,Cairo,system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:28px 24px 64px;border-end-end-radius:48px}
+.wrap{max-width:1040px;margin:0 auto}
+.top{display:flex;justify-content:flex-end;margin-bottom:28px}
+h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.15;margin:0 0 12px;font-weight:700}
+header p{margin:0 0 24px;max-width:46ch;opacity:.9}
+#actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hello{font:700 1.1rem Fredoka,Cairo;margin-inline-end:6px}
+.btn{background:var(--sun);color:var(--ink);border:0;border-radius:14px;padding:12px 22px;font-size:1.05rem;font-weight:700;cursor:pointer}
+.btn.alt{background:#e6eaff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{padding:40px 24px 64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+.card{background:var(--card);border-radius:22px;border-end-start-radius:6px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 0 var(--c)}
+.thumb{aspect-ratio:16/10;background:var(--c);display:grid;place-items:center;font:700 3.2rem Fredoka,Cairo;color:#fff}
+.thumb.type{font-size:2.2rem}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{background:var(--c);color:#fff;border-radius:99px;padding:1px 12px;font-size:.85rem;font-weight:700}
+.by{font-weight:700;color:var(--muted);font-size:.95rem}
+h3{margin:4px 0 0;font-size:1.3rem}
+.body p{margin:0;color:var(--muted)}
+.meta{margin-top:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--muted);padding-top:8px}
+.meta .date{margin-inline-start:auto}
+a{color:var(--blue);font-weight:700}
+.open{background:var(--c);color:#fff;border:0;border-radius:10px;padding:3px 14px;cursor:pointer;font:700 .95rem Fredoka,Cairo}
+.del{background:none;border:0;color:#b3261e;cursor:pointer;font:inherit}
+.empty{background:#fff;border-radius:22px;padding:40px;text-align:center;color:var(--muted);grid-column:1/-1}
+dialog{border:0;border-radius:24px;padding:26px;width:min(480px,92vw);color:var(--ink)}
+dialog::backdrop{background:rgba(20,23,58,.55)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid #cfd5f5;border-radius:12px;font:inherit}
+input[type=url],input[type=password]{direction:ltr}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.err{color:#b3261e;min-height:1.5em;margin:8px 0 0}
+.swap{text-align:center;margin:14px 0 0}
+#view{width:min(920px,96vw);padding:18px}
+#view .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+#view h2{margin:0;font-size:1.3rem}
+#vbody iframe{width:100%;height:68vh;border:2px solid #cfd5f5;border-radius:14px;background:#fff}
+#vbody video,#vbody img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+#vbody audio{width:100%}
+#vbody pre{direction:ltr;text-align:left;margin:0;max-height:68vh;overflow:auto;background:#14173a;color:#e8ecff;padding:16px;border-radius:14px;font:14px/1.5 ui-monospace,Consolas,monospace;tab-size:4}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.filters select{width:auto;min-width:190px;background:#fff}
+.chip.theme{background:#fff;color:var(--c);border:2px solid var(--c);padding:0 10px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.tab{background:#e6eaff;color:var(--ink);border:0;border-radius:14px;padding:10px 22px;font-size:1.05rem;font-weight:700;cursor:pointer}
+.tab[aria-selected=true]{background:var(--blue);color:#fff}
+.tab:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.intro{color:var(--muted);margin:0 0 22px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.tool{background:#fff;border-radius:22px;border-top:6px solid var(--c);padding:20px;display:flex;flex-direction:column;gap:10px}
+.tool h3{margin:0}.tool p{margin:0;color:var(--muted)}
+.tool .status{min-height:1.5em}
+.tool .out{display:flex;flex-wrap:wrap;gap:8px}
+.tool .out a{text-decoration:none}
+.tool .out img{height:96px;border:2px solid #cfd5f5;border-radius:8px;display:block}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><button class="btn alt" id="lang" type="button"></button></div>
+  <h1 id="h1"></h1>
+  <p data-i18n="sub"></p>
+  <div id="actions"></div>
+</div></header>
+<main><div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabP" data-i18n="tabProjects"></button>
+    <button class="tab" role="tab" id="tabT" data-i18n="tabTools"></button>
+  </div>
+  <section id="pg-projects">
+    <div class="filters"><select id="fSubj"></select><select id="fTheme"></select></div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+  </section>
+  <section id="pg-tools" hidden>
+    <p class="intro" data-i18n="toolsIntro"></p>
+    <div class="tools" id="tools"></div>
+  </section>
+</div></main>
+
+<dialog id="auth">
+  <form id="aform">
+    <h2 id="atitle" style="margin:0"></h2>
+    <label for="prenom" data-i18n="myName"></label><select id="prenom" required></select>
+    <label for="pwd" data-i18n="pwd"></label><input id="pwd" type="password" minlength="6" required>
+    <p class="err" id="amsg" role="alert"></p>
+    <div class="row"><button type="button" class="btn alt" id="acancel" data-i18n="cancel"></button><button class="btn" id="asend"></button></div>
+    <p class="swap"><a href="#" id="aswap"></a></p>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 style="margin:0" data-i18n="newProject"></h2>
+    <label for="title" data-i18n="fTitle"></label><input id="title" name="title" maxlength="100" required>
+    <label for="subject" data-i18n="fSubject"></label><select id="subject" name="subject"></select>
+    <label for="theme" data-i18n="fTheme"></label><select id="theme" name="theme"></select>
+    <label for="description" data-i18n="fDesc"></label><textarea id="description" name="description" rows="3" maxlength="1000"></textarea>
+    <label for="link" data-i18n="fLink"></label><input id="link" name="link" type="url" placeholder="https://">
+    <label for="file" data-i18n="fFile"></label><input id="file" name="file" type="file" accept=".html,.py,.mp4,.mp3,.png,.pdf,.pptx">
+    <p class="err" id="msg" role="alert"></p>
+    <div class="row"><button type="button" class="btn alt" id="cancel" data-i18n="cancel"></button><button class="btn" id="send" data-i18n="publishBtn"></button></div>
+  </form>
+</dialog>
+
+<dialog id="view">
+  <div class="head"><h2 id="vtitle"></h2><div style="display:flex;gap:8px"><button class="btn alt" id="vfull" data-i18n="fs"></button><button class="btn alt" id="vclose" data-i18n="close"></button></div></div>
+  <div id="vbody"></div>
+</dialog>
+
+<script>
+const SUPABASE_URL = "https://pqglfnnsedehlunapdyt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YuPLl8xpH4AmOmvAobnP0A_Zii-_2dh";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const ELEVES = ["Hafsa","Ismail","Ramzi","Douja","Lina","Rassan","Ilyas","Ihsan","Yanis","Zaid","Zyad","Arwa","Malak"];
+const SUBJECTS = {"Sciences":"#1f9d6b","Maths":"#2b3fd6","Français":"#d6336c","Arabe":"#b8741a","Histoire-Géo":"#7a4fd1","Arts":"#e8590c","Informatique":"#0b7285","Autre":"#5b6082"};
+const TYPES = {html:{mime:"text/html"},py:{mime:"text/x-python"},mp4:{mime:"video/mp4"},mp3:{mime:"audio/mpeg"},png:{mime:"image/png"},pdf:{mime:"application/pdf"},pptx:{mime:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}};
+
+const THEMES = {
+ "Sciences":{plantes:{ar:"النباتات",fr:"Les plantes"},animaux:{ar:"الحيوانات",fr:"Les animaux"},corps:{ar:"جسم الإنسان",fr:"Le corps humain"},eau:{ar:"الماء",fr:"L’eau"},espace:{ar:"الفضاء",fr:"L’espace"}},
+ "Français":{cod:{ar:"المفعول به المباشر (COD)",fr:"COD"},coi:{ar:"المفعول به غير المباشر (COI)",fr:"COI"},sujet:{ar:"الفاعل",fr:"Le sujet"},conjugaison:{ar:"التصريف",fr:"Conjugaison"},redaction:{ar:"التعبير الكتابي",fr:"Rédaction"}},
+ "Maths":{nombres:{ar:"الأعداد",fr:"Les nombres"},fractions:{ar:"الكسور",fr:"Les fractions"},geometrie:{ar:"الهندسة",fr:"Géométrie"},mesures:{ar:"القياس",fr:"Les mesures"}},
+ "Arabe":{nahw:{ar:"النحو",fr:"Grammaire"},lecture:{ar:"القراءة",fr:"Lecture"},expression:{ar:"التعبير",fr:"Expression"}},
+ "Histoire-Géo":{histoire:{ar:"التاريخ",fr:"Histoire"},geographie:{ar:"الجغرافيا",fr:"Géographie"}},
+ "Arts":{dessin:{ar:"الرسم",fr:"Dessin"},musique:{ar:"الموسيقى",fr:"Musique"}},
+ "Informatique":{scratch:{ar:"سكراتش",fr:"Scratch"},python:{ar:"بايثون",fr:"Python"},web:{ar:"مواقع الويب",fr:"Sites web"}}
+};
+/* ---------- Langues (arabe par défaut) ---------- */
+const T = {
+ar:{title:"مشاريع المستوى السادس",h1:"مشاريع<br>المستوى السادس",sub:"عروض وتجارب ورسومات وبرامج: كل ما أبدعه القسم هذه السنة.",otherLang:"Français",
+ login:"تسجيل الدخول",signup:"إنشاء حساب",hello:"مرحبا",publish:"نشر مشروع",logout:"تسجيل الخروج",
+ myName:"اسمي",pwd:"كلمة المرور (6 أحرف على الأقل)",cancel:"إلغاء",
+ aLogin:"دخول",aSignup:"إنشاء حسابي",swapLogin:"ليس لديك حساب؟ أنشئ حسابا",swapSignup:"لدي حساب: تسجيل الدخول",
+ taken:"هذا الاسم لديه حساب بالفعل. سجّل الدخول.",signupFail:"تعذّر إنشاء الحساب: ",confirmOn:"تم إنشاء الحساب، لكن يجب تعطيل « Confirm email » في Supabase (انظر README).",badLogin:"الاسم أو كلمة المرور غير صحيحة.",
+ newProject:"مشروع جديد",fTitle:"العنوان",fSubject:"المادة",fDesc:"الوصف",fLink:"رابط (اختياري)",fFile:"ملف المشروع (HTML أو Python أو MP4 أو MP3 أو PNG أو PDF أو PPTX، 50 ميغابايت كحد أقصى)",publishBtn:"نشر",
+ close:"إغلاق",loading:"جارٍ التحميل…",cantOpen:"تعذّر فتح هذا الملف.",
+ errLoad:"تعذّر تحميل المشاريع. أعد المحاولة بعد قليل.",empty:"لا توجد مشاريع بعد. سجّل الدخول لنشر أول مشروع.",by:"من إنجاز",del:"حذف",confirmDel:"هل تريد حذف هذا المشروع؟",link:"رابط",
+ needLogin:"سجّل الدخول للنشر",badFormat:"الصيغ المقبولة: HTML وPython وMP4 وMP3 وPNG وPDF وPPTX",tooBig:"الملف كبير جدا (50 ميغابايت كحد أقصى)",upFail:"فشل إرسال الملف",pubFail:"فشل النشر",
+ subj:{"Sciences":"العلوم","Maths":"الرياضيات","Français":"الفرنسية","Arabe":"العربية","Histoire-Géo":"التاريخ والجغرافيا","Arts":"الفنون","Informatique":"المعلوميات","Autre":"أخرى"},
+ type:{html:"HTML",py:"Python",mp4:"فيديو",mp3:"صوت",png:"صورة",pdf:"PDF",pptx:"عرض"},
+ act:{html:"تشغيل",py:"عرض الشيفرة",png:"تكبير",mp3:"استماع",mp4:"مشاهدة",pdf:"قراءة",pptx:"عرض"},locale:"ar-MA"},
+fr:{title:"Les projets du CE6",h1:"Les projets<br>du CE6",sub:"Exposés, expériences, dessins et programmes : tout ce que la classe a créé cette année.",otherLang:"العربية",
+ login:"Se connecter",signup:"Créer un compte",hello:"Bonjour",publish:"Publier un projet",logout:"Se déconnecter",
+ myName:"Mon prénom",pwd:"Mot de passe (6 caractères minimum)",cancel:"Annuler",
+ aLogin:"Me connecter",aSignup:"Créer mon compte",swapLogin:"Pas encore de compte ? Créer un compte",swapSignup:"J’ai déjà un compte : me connecter",
+ taken:"Ce prénom a déjà un compte. Connecte-toi.",signupFail:"La création du compte a échoué : ",confirmOn:"Compte créé, mais il faut désactiver « Confirm email » dans Supabase (voir README).",badLogin:"Prénom ou mot de passe incorrect.",
+ newProject:"Nouveau projet",fTitle:"Titre",fSubject:"Matière",fDesc:"Description",fLink:"Lien (facultatif)",fFile:"Fichier du projet (HTML, Python, MP4, MP3, PNG, PDF ou PPTX, 50 Mo max)",publishBtn:"Publier",
+ close:"Fermer",loading:"Chargement…",cantOpen:"Impossible d’ouvrir ce fichier.",
+ errLoad:"Impossible de charger les projets. Réessaie dans un instant.",empty:"Aucun projet pour l’instant. Connecte-toi pour publier le premier.",by:"par",del:"Supprimer",confirmDel:"Supprimer ce projet ?",link:"Lien",
+ needLogin:"Connecte-toi pour publier",badFormat:"Formats acceptés : HTML, Python, MP4, MP3, PNG, PDF et PPTX",tooBig:"Fichier trop lourd (50 Mo max)",upFail:"L’envoi du fichier a échoué",pubFail:"La publication a échoué",
+ subj:{"Sciences":"Sciences","Maths":"Maths","Français":"Français","Arabe":"Arabe","Histoire-Géo":"Histoire-Géo","Arts":"Arts","Informatique":"Informatique","Autre":"Autre"},
+ type:{html:"HTML",py:"Python",mp4:"Vidéo",mp3:"Audio",png:"Image",pdf:"PDF",pptx:"Diaporama"},
+ act:{html:"Lancer",py:"Voir le code",png:"Agrandir",mp3:"Écouter",mp4:"Regarder",pdf:"Lire",pptx:"Présenter"},locale:"fr-FR"}
+};
+Object.assign(T.ar,{fTheme:"الموضوع",noTheme:"بدون موضوع",allSubj:"كل المواد",allThemes:"كل المواضيع",noMatch:"لا توجد مشاريع في هذا الموضوع.",download:"تنزيل الملف",fs:"ملء الشاشة"});
+Object.assign(T.fr,{fTheme:"Thème",noTheme:"Sans thème",allSubj:"Toutes les matières",allThemes:"Tous les thèmes",noMatch:"Aucun projet pour ce thème.",download:"Télécharger le fichier",fs:"Plein écran"});
+Object.assign(T.ar,{tabProjects:"المشاريع",tabTools:"الأدوات المدرسية",toolsIntro:"كل شيء يتم على جهازك: لا يُرسل أي ملف إلى الإنترنت.",chooseFile:"اختر الملف (أو الملفات)",chooseFirst:"اختر ملفا أولا.",convert:"تحويل",working:"جارٍ التحويل…",done:"تم! حمّل الملف أدناه.",errTool:"حدث خطأ. تأكد من الملف وأعد المحاولة.",page:"صفحة"});
+Object.assign(T.fr,{tabProjects:"Projets",tabTools:"Outils scolaires",toolsIntro:"Tout se passe sur ton appareil : aucun fichier n’est envoyé sur Internet.",chooseFile:"Choisis le fichier (ou les fichiers)",chooseFirst:"Choisis d’abord un fichier.",convert:"Convertir",working:"Conversion…",done:"Terminé ! Télécharge le fichier ci-dessous.",errTool:"Une erreur est survenue. Vérifie le fichier et réessaie.",page:"Page"});
+let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
+const t = k => T[lang][k];
+const $ = s => document.querySelector(s);
+const grid=$("#grid"), dlg=$("#dlg"), view=$("#view"), vbody=$("#vbody"), auth=$("#auth"), msg=$("#msg"), amsg=$("#amsg");
+let user=null, mode="login";
+$("#prenom").innerHTML = ELEVES.map(s=>`<option>${s}</option>`).join("");
+
+function applyLang(){
+  document.documentElement.lang=lang; document.documentElement.dir = lang==="ar" ? "rtl" : "ltr"; document.title=t("title");
+  document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
+  $("#h1").innerHTML=t("h1"); $("#lang").textContent=t("otherLang");
+  const cur=$("#subject").value;
+  $("#subject").innerHTML = Object.keys(SUBJECTS).map(k=>`<option value="${k}">${T[lang].subj[k]}</option>`).join("");
+  if(cur) $("#subject").value=cur;
+  fillThemes(); fillFilters(); renderTools(); renderTabs();
+  updateAuth(); renderActions();
+}
+const keep=(sel,v)=>{if([...sel.options].some(o=>o.value===v)) sel.value=v};
+const themeOptions=(subj,allLabel)=>{const th=THEMES[subj]||{};return `<option value="">${allLabel}</option>`+Object.keys(th).map(k=>`<option value="${k}">${th[k][lang]}</option>`).join("")};
+function fillThemes(){const cur=$("#theme").value; $("#theme").innerHTML=themeOptions($("#subject").value,t("noTheme")); keep($("#theme"),cur)}
+function fillFilters(){
+  const cs=$("#fSubj").value, ct=$("#fTheme").value;
+  $("#fSubj").innerHTML=`<option value="">${t("allSubj")}</option>`+Object.keys(SUBJECTS).map(k=>`<option value="${k}">${T[lang].subj[k]}</option>`).join("");
+  keep($("#fSubj"),cs);
+  $("#fTheme").innerHTML=themeOptions($("#fSubj").value,t("allThemes")); keep($("#fTheme"),ct);
+  $("#fTheme").disabled=!THEMES[$("#fSubj").value];
+  $("#fSubj").setAttribute("aria-label",t("fSubject")); $("#fTheme").setAttribute("aria-label",t("fTheme"));
+}
+$("#subject").onchange=fillThemes;
+$("#fSubj").onchange=()=>{$("#fTheme").innerHTML="";fillFilters();load()};
+$("#fTheme").onchange=load;
+$("#lang").onclick=()=>{lang = lang==="ar"?"fr":"ar"; try{localStorage.setItem("lang",lang)}catch{} applyLang(); load()};
+
+$("#cancel").onclick=()=>dlg.close();
+$("#acancel").onclick=()=>auth.close();
+$("#vclose").onclick=()=>view.close();
+$("#vfull").onclick=()=>{const x=vbody.querySelector("iframe,video"); x?.requestFullscreen?.()};
+view.addEventListener("close",()=>vbody.replaceChildren());
+const fileUrl = path => sb.storage.from("projets").getPublicUrl(path).data.publicUrl;
+const slug = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const emailOf = n => `eleve-${slug(n)}@ce6-projets.app`; // adresse technique : les enfants n'ont pas besoin d'e-mail
+
+function el(tag, props={}, ...kids){const e=document.createElement(tag);Object.assign(e,props);kids.forEach(k=>e.append(k));return e}
+const btn=(txt,f,cls="")=>{const b=el("button",{className:"btn "+cls,type:"button"},txt);b.onclick=f;return b};
+
+/* ---------- Compte ---------- */
+function updateAuth(){
+  $("#atitle").textContent = t(mode==="login" ? "login" : "aSignup");
+  $("#asend").textContent = t(mode==="login" ? "aLogin" : "aSignup");
+  $("#aswap").textContent = t(mode==="login" ? "swapLogin" : "swapSignup");
+  $("#pwd").autocomplete = mode==="login" ? "current-password" : "new-password";
+}
+function openAuth(m){mode=m; amsg.textContent=""; updateAuth(); auth.showModal()}
+$("#aswap").onclick=e=>{e.preventDefault();openAuth(mode==="login"?"signup":"login")};
+$("#aform").onsubmit=async e=>{
+  e.preventDefault(); amsg.textContent=""; $("#asend").disabled=true;
+  const prenom=$("#prenom").value, password=$("#pwd").value, email=emailOf(prenom);
+  if(mode==="signup"){
+    const {data,error}=await sb.auth.signUp({email,password,options:{data:{prenom}}});
+    if(error) amsg.textContent = /registered/i.test(error.message) ? t("taken") : t("signupFail")+error.message;
+    else if(!data.session) amsg.textContent=t("confirmOn");
+    else {auth.close();e.target.reset()}
+  }else{
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    if(error) amsg.textContent=t("badLogin"); else {auth.close();e.target.reset()}
+  }
+  $("#asend").disabled=false;
+};
+function renderActions(){
+  const a=$("#actions"); a.replaceChildren();
+  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), btn(t("publish"),()=>{msg.textContent="";dlg.showModal()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
+  else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
+}
+sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();load()});
+
+/* ---------- Projets ---------- */
+async function openFile(p){
+  const url=fileUrl(p.file_path); $("#vtitle").textContent=p.title; vbody.replaceChildren(); view.showModal();
+  if(p.file_type==="png") vbody.append(el("img",{src:url,alt:p.title}));
+  else if(p.file_type==="mp4") vbody.append(el("video",{src:url,controls:true}));
+  else if(p.file_type==="mp3") vbody.append(el("audio",{src:url,controls:true}));
+  else if(p.file_type==="pdf"||p.file_type==="pptx"){
+    // PDF : lecteur du navigateur. PPTX : lecteur PowerPoint en ligne de Microsoft (joue les animations et transitions)
+    const src = p.file_type==="pdf" ? url : "https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(url);
+    const fr=el("iframe",{src,title:p.title}); fr.allowFullscreen=true; vbody.append(fr);
+    vbody.append(el("p",{},el("a",{href:url,target:"_blank",rel:"noopener"},t("download"))));
+  }
+  else{
+    vbody.append(t("loading"));
+    try{
+      const text = await (await fetch(url)).text(); vbody.replaceChildren();
+      if(p.file_type==="py") vbody.append(el("pre",{},el("code",{},text)));
+      else{ const fr=el("iframe",{title:p.title}); fr.setAttribute("sandbox","allow-scripts allow-forms allow-modals"); fr.srcdoc=text; vbody.append(fr); }
+    }catch{vbody.replaceChildren(t("cantOpen"))}
+  }
+}
+
+async function load(){
+  const {data:list, error} = await sb.from("projects").select("*").order("created_at",{ascending:false});
+  grid.replaceChildren();
+  if(error){grid.append(el("div",{className:"empty"},t("errLoad")));return}
+  if(!list.length){grid.append(el("div",{className:"empty"},t("empty")));return}
+  const fs=$("#fSubj").value, ft=$("#fTheme").value;
+  const shown=list.filter(p=>(!fs||p.subject===fs)&&(!ft||p.theme===ft));
+  if(!shown.length){grid.append(el("div",{className:"empty"},t("noMatch")));return}
+  shown.forEach(p=>{
+    const key = SUBJECTS[p.subject] ? p.subject : "Autre", c = SUBJECTS[key], ty = p.file_type;
+    const label = T[lang].subj[key];
+    const thumb = ty==="png" ? el("div",{className:"thumb"},el("img",{src:fileUrl(p.file_path),alt:p.title,loading:"lazy"}))
+                : TYPES[ty] ? el("div",{className:"thumb type"},t("type")[ty]) : el("div",{className:"thumb"},[...label][0]);
+    const meta = el("div",{className:"meta"});
+    if(p.file_path){const o=el("button",{className:"open"},t("act")[ty]||t("act").html); o.onclick=()=>openFile(p); meta.append(o)}
+    if(p.link) meta.append(el("a",{href:p.link,target:"_blank",rel:"noopener"},t("link")));
+    if(user && p.author_id===user.id){const d=el("button",{className:"del"},t("del")); d.onclick=()=>remove(p); meta.append(d)}
+    meta.append(el("span",{className:"date"},new Date(p.created_at).toLocaleDateString(t("locale"),{day:"numeric",month:"long"})));
+    const tags = el("div",{className:"tags"}, el("span",{className:"chip"},label)); const tl=THEMES[key]?.[p.theme]?.[lang]; if(tl) tags.append(el("span",{className:"chip theme"},tl)); if(p.author_name) tags.append(el("span",{className:"by"},`${t("by")} ${p.author_name}`));
+    const card = el("article",{className:"card"}, thumb, el("div",{className:"body"}, tags, el("h3",{},p.title), el("p",{},p.description||""), meta));
+    card.style.setProperty("--c",c); grid.append(card);
+  });
+}
+
+$("#form").onsubmit = async e=>{
+  e.preventDefault(); msg.textContent=""; $("#send").disabled=true;
+  const f=e.target; let file_path=null, file_type=null;
+  try{
+    if(!user) throw new Error(t("needLogin"));
+    const file=f.file.files[0];
+    if(file){
+      const ext=file.name.split(".").pop().toLowerCase();
+      if(!TYPES[ext]) throw new Error(t("badFormat"));
+      if(file.size>50*1024*1024) throw new Error(t("tooBig"));
+      file_path=`${user.id}/${crypto.randomUUID()}.${ext}`; file_type=ext;
+      const up=await sb.storage.from("projets").upload(file_path,file,{contentType:TYPES[ext].mime});
+      if(up.error) throw new Error(t("upFail"));
+    }
+    const {error}=await sb.from("projects").insert({title:f.title.value.trim(),subject:f.subject.value,description:f.description.value.trim(),link:f.link.value.trim()||null,theme:f.theme.value||null,file_path,file_type});
+    if(error) throw new Error(t("pubFail"));
+    f.reset(); fillThemes(); dlg.close(); load();
+  }catch(err){msg.textContent=err.message}
+  $("#send").disabled=false;
+};
+
+async function remove(p){
+  if(!confirm(t("confirmDel"))) return;
+  if(p.file_path) await sb.storage.from("projets").remove([p.file_path]);
+  await sb.from("projects").delete().eq("id",p.id);
+  load();
+}
+/* ---------- Onglets ---------- */
+let tab = location.hash==="#tools" ? "tools" : "projects";
+function renderTabs(){
+  $("#tabP").setAttribute("aria-selected",tab==="projects"); $("#tabT").setAttribute("aria-selected",tab==="tools");
+  $("#pg-projects").hidden = tab!=="projects"; $("#pg-tools").hidden = tab!=="tools";
+}
+const setHash=h=>{try{history.replaceState(null,"",h)}catch{}}; // ignoré dans un aperçu intégré (iframe)
+$("#tabP").onclick=()=>{tab="projects";setHash(location.pathname);renderTabs()};
+$("#tabT").onclick=()=>{tab="tools";setHash("#tools");renderTabs()};
+
+/* ---------- Outils scolaires (tout se fait dans le navigateur) ---------- */
+const V="https://cdn.jsdelivr.net/npm/";
+const LIBS={
+  pdfjs:[V+"pdfjs-dist@3.11.174/build/pdf.min.js",()=>window.pdfjsLib],
+  pptx:[V+"pptxgenjs@3.12.0/dist/pptxgen.bundle.js",()=>window.PptxGenJS],
+  jspdf:[V+"jspdf@2.5.1/dist/jspdf.umd.min.js",()=>window.jspdf]
+};
+const pending={};
+function lib(name){
+  const [src,ok]=LIBS[name]; if(ok()) return Promise.resolve();
+  return pending[name] ??= new Promise((res,rej)=>document.head.append(el("script",{src,onload:res,onerror:()=>{delete pending[name];rej(new Error("lib"))}})))
+    .then(()=>{if(name==="pdfjs") pdfjsLib.GlobalWorkerOptions.workerSrc=V+"pdfjs-dist@3.11.174/build/pdf.worker.min.js"});
+}
+async function pdfPages(file,scale,cb){
+  await lib("pdfjs");
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i), vp=pg.getViewport({scale});
+    const c=el("canvas",{width:Math.round(vp.width),height:Math.round(vp.height)});
+    await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    await cb(c,i,pdf.numPages,vp);
+  }
+}
+const loadImg=f=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+const baseName=f=>f.name.replace(/\.[^.]+$/,"");
+
+const TOOLS=[
+ {id:"pdf2pptx",color:"#d6336c",accept:".pdf",
+  title:{ar:"من PDF إلى PowerPoint",fr:"PDF vers PowerPoint"},
+  desc:{ar:"حوّل ملف PDF إلى عرض تقديمي: كل صفحة تصبح شريحة (على شكل صورة، غير قابلة للتعديل).",fr:"Transforme un PDF en diaporama : chaque page devient une diapositive (en image, non modifiable)."},
+  async run([f],ui){
+    await lib("pptx"); let pptx,W,H;
+    await pdfPages(f,2,async(c,i,n,vp)=>{
+      if(i===1){W=vp.width/2/72;H=vp.height/2/72;pptx=new PptxGenJS();pptx.defineLayout({name:"PDF",width:W,height:H});pptx.layout="PDF"}
+      pptx.addSlide().addImage({data:c.toDataURL("image/jpeg",0.85),x:0,y:0,w:W,h:H});
+      ui.status(`${t("working")} ${i}/${n}`);
+    });
+    ui.link(await pptx.write({outputType:"blob"}),baseName(f)+".pptx");
+  }},
+ {id:"pdf2png",color:"#1f9d6b",accept:".pdf",
+  title:{ar:"من PDF إلى صور PNG",fr:"PDF vers images PNG"},
+  desc:{ar:"احصل على كل صفحة من ملف PDF كصورة.",fr:"Récupère chaque page d’un PDF sous forme d’image."},
+  async run([f],ui){
+    await pdfPages(f,2,async(c,i,n)=>{
+      const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+      ui.img(blob,`${baseName(f)}-${i}.png`,`${t("page")} ${i}`);
+      ui.status(`${t("working")} ${i}/${n}`);
+    });
+  }},
+ {id:"img2pdf",color:"#2b3fd6",accept:".png,.jpg,.jpeg",multiple:true,
+  title:{ar:"من الصور إلى PDF",fr:"Images vers PDF"},
+  desc:{ar:"اجمع عدة صور (PNG أو JPG) في ملف PDF واحد، بنفس ترتيب اختيارها.",fr:"Rassemble plusieurs images (PNG ou JPG) dans un seul PDF, dans l’ordre choisi."},
+  async run(files,ui){
+    await lib("jspdf"); const {jsPDF}=window.jspdf; let doc;
+    for(let i=0;i<files.length;i++){
+      const img=await loadImg(files[i]), k=Math.min(1,2000/Math.max(img.width,img.height));
+      const w=Math.round(img.width*k), h=Math.round(img.height*k), o=w>h?"l":"p";
+      const c=el("canvas",{width:w,height:h}), x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+      if(!doc) doc=new jsPDF({unit:"px",format:[w,h],orientation:o,hotfixes:["px_scaling"]}); else doc.addPage([w,h],o);
+      doc.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",0,0,w,h);
+      ui.status(`${t("working")} ${i+1}/${files.length}`);
+    }
+    ui.link(doc.output("blob"),"images.pdf");
+  }}
+];
+
+function renderTools(){
+  const box=$("#tools"); box.replaceChildren();
+  TOOLS.forEach(tl=>{
+    const inp=el("input",{type:"file",accept:tl.accept,multiple:!!tl.multiple,id:"in-"+tl.id});
+    const status=el("p",{className:"status",role:"status"}), out=el("div",{className:"out"});
+    const go=btn(t("convert"),async()=>{
+      if(!inp.files.length){status.textContent=t("chooseFirst");return}
+      go.disabled=true; out.replaceChildren(); status.textContent=t("working");
+      const ui={
+        status:m=>status.textContent=m,
+        link(blob,name){out.append(el("a",{className:"btn",href:URL.createObjectURL(blob),download:name},name))},
+        img(blob,name,alt){const u=URL.createObjectURL(blob);out.append(el("a",{href:u,download:name,title:name},el("img",{src:u,alt})))}
+      };
+      try{await tl.run([...inp.files],ui);status.textContent=t("done")}
+      catch(e){console.error(e);status.textContent=t("errTool")}
+      go.disabled=false;
+    });
+    const card=el("article",{className:"tool"},el("h3",{},tl.title[lang]),el("p",{},tl.desc[lang]),el("label",{htmlFor:inp.id},t("chooseFile")),inp,go,status,out);
+    card.style.setProperty("--c",tl.color); box.append(card);
+  });
+}
+applyLang();
+</script>
+</body>
+</html>
