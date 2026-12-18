@@ -71,6 +71,14 @@ input[type=url],input[type=password]{direction:ltr}
 .tool .out{display:flex;flex-wrap:wrap;gap:8px}
 .tool .out a{text-decoration:none}
 .tool .out img{height:96px;border:2px solid #cfd5f5;border-radius:8px;display:block}
+.seg{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
+.role{background:var(--ink);color:#fff;border-radius:99px;padding:0 9px;font-size:.75rem;font-weight:700;margin-inline:6px;white-space:nowrap}
+.cmts:empty{display:none}
+.cmts{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.cmt{background:#f2f5ff;border-radius:10px;padding:6px 10px;font-size:.92rem;color:var(--ink)}
+.cmt .del{margin-inline-start:8px}
+.cform{display:flex;gap:6px}
+.cform input{flex:1;padding:6px 10px;font-size:.92rem}
 </style>
 </head>
 <body>
@@ -98,7 +106,12 @@ input[type=url],input[type=password]{direction:ltr}
 <dialog id="auth">
   <form id="aform">
     <h2 id="atitle" style="margin:0"></h2>
-    <label for="prenom" data-i18n="myName"></label><select id="prenom" required></select>
+    <div class="seg" role="group"><button type="button" class="tab" id="kEleve"></button><button type="button" class="tab" id="kPro"></button></div>
+    <div id="fEleve"><label for="prenom" data-i18n="myName"></label><select id="prenom"></select></div>
+    <div id="fPro" hidden>
+      <label for="email" data-i18n="email"></label><input id="email" type="email" autocomplete="email" style="direction:ltr">
+      <div id="fName"><label for="pname" data-i18n="fullName"></label><input id="pname" maxlength="40"></div>
+    </div>
     <label for="pwd" data-i18n="pwd"></label><input id="pwd" type="password" minlength="6" required>
     <p class="err" id="amsg" role="alert"></p>
     <div class="row"><button type="button" class="btn alt" id="acancel" data-i18n="cancel"></button><button class="btn" id="asend"></button></div>
@@ -173,11 +186,13 @@ Object.assign(T.ar,{fTheme:"الموضوع",noTheme:"بدون موضوع",allSub
 Object.assign(T.fr,{fTheme:"Thème",noTheme:"Sans thème",allSubj:"Toutes les matières",allThemes:"Tous les thèmes",noMatch:"Aucun projet pour ce thème.",download:"Télécharger le fichier",fs:"Plein écran"});
 Object.assign(T.ar,{tabProjects:"المشاريع",tabTools:"الأدوات المدرسية",toolsIntro:"كل شيء يتم على جهازك: لا يُرسل أي ملف إلى الإنترنت.",chooseFile:"اختر الملف (أو الملفات)",chooseFirst:"اختر ملفا أولا.",convert:"تحويل",working:"جارٍ التحويل…",done:"تم! حمّل الملف أدناه.",errTool:"حدث خطأ. تأكد من الملف وأعد المحاولة.",page:"صفحة"});
 Object.assign(T.fr,{tabProjects:"Projets",tabTools:"Outils scolaires",toolsIntro:"Tout se passe sur ton appareil : aucun fichier n’est envoyé sur Internet.",chooseFile:"Choisis le fichier (ou les fichiers)",chooseFirst:"Choisis d’abord un fichier.",convert:"Convertir",working:"Conversion…",done:"Terminé ! Télécharge le fichier ci-dessous.",errTool:"Une erreur est survenue. Vérifie le fichier et réessaie.",page:"Page"});
+Object.assign(T.ar,{kEleve:"تلميذ(ة)",kPro:"أستاذ(ة) أو مؤطر(ة)",email:"البريد الإلكتروني",fullName:"الاسم الذي يظهر في الملاحظات",takenPro:"هذا البريد مسجّل بالفعل. سجّل الدخول.",badPro:"البريد الإلكتروني أو كلمة المرور غير صحيحة.",roleProf:"أستاذ(ة)",roleTuteur:"مؤطر(ة)",pending:"في انتظار التفعيل",addNote:"إضافة ملاحظة",notePh:"اكتب ملاحظتك…",send:"إرسال"});
+Object.assign(T.fr,{kEleve:"Élève",kPro:"Prof ou tuteur",email:"E-mail",fullName:"Nom affiché dans les commentaires",takenPro:"Cet e-mail a déjà un compte. Connecte-toi.",badPro:"E-mail ou mot de passe incorrect.",roleProf:"Prof",roleTuteur:"Tuteur",pending:"En attente d’activation",addNote:"Ajouter un commentaire",notePh:"Écris ton commentaire…",send:"Envoyer"});
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
 const grid=$("#grid"), dlg=$("#dlg"), view=$("#view"), vbody=$("#vbody"), auth=$("#auth"), msg=$("#msg"), amsg=$("#amsg");
-let user=null, mode="login";
+let user=null, mode="login", kind="eleve";
 $("#prenom").innerHTML = ELEVES.map(s=>`<option>${s}</option>`).join("");
 
 function applyLang(){
@@ -212,7 +227,7 @@ $("#vclose").onclick=()=>view.close();
 $("#vfull").onclick=()=>{const x=vbody.querySelector("iframe,video"); x?.requestFullscreen?.()};
 view.addEventListener("close",()=>vbody.replaceChildren());
 const fileUrl = path => sb.storage.from("projets").getPublicUrl(path).data.publicUrl;
-const slug = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const slug = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const emailOf = n => `eleve-${slug(n)}@ce6-projets.app`; // adresse technique : les enfants n'ont pas besoin d'e-mail
 
 function el(tag, props={}, ...kids){const e=document.createElement(tag);Object.assign(e,props);kids.forEach(k=>e.append(k));return e}
@@ -220,30 +235,44 @@ const btn=(txt,f,cls="")=>{const b=el("button",{className:"btn "+cls,type:"butto
 
 /* ---------- Compte ---------- */
 function updateAuth(){
+  const pro=kind==="pro";
+  $("#kEleve").textContent=t("kEleve"); $("#kPro").textContent=t("kPro");
+  $("#kEleve").setAttribute("aria-selected",!pro); $("#kPro").setAttribute("aria-selected",pro);
+  $("#fEleve").hidden=pro; $("#fPro").hidden=!pro; $("#fName").hidden=!(pro&&mode==="signup");
+  $("#prenom").required=!pro; $("#email").required=pro; $("#pname").required=pro&&mode==="signup";
   $("#atitle").textContent = t(mode==="login" ? "login" : "aSignup");
   $("#asend").textContent = t(mode==="login" ? "aLogin" : "aSignup");
   $("#aswap").textContent = t(mode==="login" ? "swapLogin" : "swapSignup");
   $("#pwd").autocomplete = mode==="login" ? "current-password" : "new-password";
 }
+$("#kEleve").onclick=()=>{kind="eleve";updateAuth()}; $("#kPro").onclick=()=>{kind="pro";updateAuth()};
 function openAuth(m){mode=m; amsg.textContent=""; updateAuth(); auth.showModal()}
 $("#aswap").onclick=e=>{e.preventDefault();openAuth(mode==="login"?"signup":"login")};
 $("#aform").onsubmit=async e=>{
   e.preventDefault(); amsg.textContent=""; $("#asend").disabled=true;
-  const prenom=$("#prenom").value, password=$("#pwd").value, email=emailOf(prenom);
+  const pro=kind==="pro", password=$("#pwd").value;
+  const prenom = pro ? $("#pname").value.trim() : $("#prenom").value;
+  const email = pro ? $("#email").value.trim() : emailOf(prenom);
   if(mode==="signup"){
     const {data,error}=await sb.auth.signUp({email,password,options:{data:{prenom}}});
-    if(error) amsg.textContent = /registered/i.test(error.message) ? t("taken") : t("signupFail")+error.message;
+    if(error) amsg.textContent = /registered/i.test(error.message) ? t(pro?"takenPro":"taken") : t("signupFail")+error.message;
     else if(!data.session) amsg.textContent=t("confirmOn");
     else {auth.close();e.target.reset()}
   }else{
     const {error}=await sb.auth.signInWithPassword({email,password});
-    if(error) amsg.textContent=t("badLogin"); else {auth.close();e.target.reset()}
+    if(error) amsg.textContent=t(pro?"badPro":"badLogin"); else {auth.close();e.target.reset()}
   }
   $("#asend").disabled=false;
 };
+const isStaff=u=>["prof","tuteur"].includes(u?.app_metadata?.role);
+function badge(){
+  const r=user.app_metadata?.role;
+  if(r) return el("span",{className:"role"},t(r==="prof"?"roleProf":"roleTuteur"));
+  return user.email?.endsWith("@ce6-projets.app") ? "" : el("span",{className:"role"},t("pending"));
+}
 function renderActions(){
   const a=$("#actions"); a.replaceChildren();
-  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), btn(t("publish"),()=>{msg.textContent="";dlg.showModal()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
+  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
   else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
 }
 sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();load()});
@@ -270,8 +299,27 @@ async function openFile(p){
   }
 }
 
+function commentsBox(p){
+  const box=el("div",{className:"cmts"});
+  (p.comments||[]).forEach(c=>{
+    const row=el("div",{className:"cmt"}, el("b",{},c.author_name||"?"), c.author_role?el("span",{className:"role"},t(c.author_role==="prof"?"roleProf":"roleTuteur")):"", " "+c.body);
+    if(user && (isStaff(user)||c.author_id===user.id)){
+      const d=el("button",{className:"del",title:t("del")},"✕");
+      d.onclick=async()=>{await sb.from("comments").delete().eq("id",c.id);load()}; row.append(d);
+    }
+    box.append(row);
+  });
+  if(isStaff(user)){
+    const inp=el("input",{maxLength:1000,placeholder:t("notePh")}); inp.setAttribute("aria-label",t("addNote"));
+    const f=el("form",{className:"cform"},inp,el("button",{className:"open",type:"submit"},t("send")));
+    f.onsubmit=async e=>{e.preventDefault(); const body=inp.value.trim(); if(!body) return; await sb.from("comments").insert({project_id:p.id,body}); load()};
+    box.append(f);
+  }
+  return box;
+}
 async function load(){
-  const {data:list, error} = await sb.from("projects").select("*").order("created_at",{ascending:false});
+  let {data:list, error} = await sb.from("projects").select("*, comments(*)").order("created_at",{ascending:false}).order("created_at",{referencedTable:"comments",ascending:true});
+  if(error) ({data:list, error} = await sb.from("projects").select("*").order("created_at",{ascending:false}));
   grid.replaceChildren();
   if(error){grid.append(el("div",{className:"empty"},t("errLoad")));return}
   if(!list.length){grid.append(el("div",{className:"empty"},t("empty")));return}
@@ -286,10 +334,10 @@ async function load(){
     const meta = el("div",{className:"meta"});
     if(p.file_path){const o=el("button",{className:"open"},t("act")[ty]||t("act").html); o.onclick=()=>openFile(p); meta.append(o)}
     if(p.link) meta.append(el("a",{href:p.link,target:"_blank",rel:"noopener"},t("link")));
-    if(user && p.author_id===user.id){const d=el("button",{className:"del"},t("del")); d.onclick=()=>remove(p); meta.append(d)}
+    if(user && (p.author_id===user.id || isStaff(user))){const d=el("button",{className:"del"},t("del")); d.onclick=()=>remove(p); meta.append(d)}
     meta.append(el("span",{className:"date"},new Date(p.created_at).toLocaleDateString(t("locale"),{day:"numeric",month:"long"})));
     const tags = el("div",{className:"tags"}, el("span",{className:"chip"},label)); const tl=THEMES[key]?.[p.theme]?.[lang]; if(tl) tags.append(el("span",{className:"chip theme"},tl)); if(p.author_name) tags.append(el("span",{className:"by"},`${t("by")} ${p.author_name}`));
-    const card = el("article",{className:"card"}, thumb, el("div",{className:"body"}, tags, el("h3",{},p.title), el("p",{},p.description||""), meta));
+    const card = el("article",{className:"card"}, thumb, el("div",{className:"body"}, tags, el("h3",{},p.title), el("p",{},p.description||""), commentsBox(p), meta));
     card.style.setProperty("--c",c); grid.append(card);
   });
 }
