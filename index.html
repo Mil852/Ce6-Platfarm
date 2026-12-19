@@ -138,6 +138,14 @@ input[type=url],input[type=password]{direction:ltr}
     <label for="description" data-i18n="fDesc"></label><textarea id="description" name="description" rows="3" maxlength="1000"></textarea>
     <label for="source" data-i18n="fSource"></label><select id="source" name="source"></select>
     <p class="hint" id="srcHelp" hidden></p>
+    <div id="canvaBox" hidden>
+      <button type="button" class="btn alt" id="canvaConnect"></button>
+      <div id="canvaPick" hidden>
+        <label for="cDesign" data-i18n="cDesign"></label><select id="cDesign"></select>
+        <label for="cFormat" data-i18n="cFormat"></label><select id="cFormat"><option value="pdf">PDF</option><option value="pptx">PowerPoint</option><option value="mp4">MP4</option></select>
+        <p class="hint" data-i18n="cOr"></p>
+      </div>
+    </div>
     <label for="link" data-i18n="fLink"></label><input id="link" name="link" type="url" placeholder="https://">
     <label for="file" data-i18n="fFile"></label><input id="file" name="file" type="file" accept=".html,.py,.mp4,.mp3,.png,.pdf,.pptx">
     <p class="err" id="msg" role="alert"></p>
@@ -210,12 +218,14 @@ Object.assign(T.fr,{fSource:"Source",srcDevice:"Fichier de mon appareil",srcCanv
  helpCanva:"Dans Canva : clique sur « Partager », choisis « Toute personne disposant du lien peut afficher », copie le lien et colle-le ici. Tu peux aussi télécharger ton design en PDF, PPTX ou MP4 et l’envoyer comme fichier.",
  helpCapcut:"Dans CapCut : clique sur « Exporter », enregistre la vidéo en MP4, puis choisis le fichier ici.",
  badCanva:"Lien invalide. Copie le lien de partage Canva (il commence par canva.com/design/).",badCapcut:"Envoie une vidéo MP4 exportée depuis CapCut."});
+Object.assign(T.ar,{cConnect:"ربط حسابي في Canva",cDesign:"اختر تصميما من حسابي",cNone:"— لا شيء (سأستعمل رابطا) —",cFormat:"صيغة الملف",cOr:"أو اترك الاختيار فارغا والصق رابط المشاركة أدناه.",cImporting:"جارٍ استيراد التصميم من Canva… قد يستغرق دقيقة.",cFail:"تعذّر استيراد التصميم. أعد المحاولة."});
+Object.assign(T.fr,{cConnect:"Connecter mon compte Canva",cDesign:"Choisis un design de mon compte",cNone:"— Aucun (j’utiliserai un lien) —",cFormat:"Format du fichier",cOr:"Ou laisse vide et colle un lien de partage ci-dessous.",cImporting:"Import depuis Canva en cours… cela peut prendre une minute.",cFail:"L’import depuis Canva a échoué. Réessaie."});
 T.ar.act.canva="عرض"; T.fr.act.canva="Voir";
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
 const grid=$("#grid"), dlg=$("#dlg"), view=$("#view"), vbody=$("#vbody"), auth=$("#auth"), msg=$("#msg"), amsg=$("#amsg");
-let user=null, mode="login", kind="eleve";
+let user=null, mode="login", kind="eleve", pendingCanva=false;
 $("#prenom").innerHTML = ELEVES.map(s=>`<option>${s}</option>`).join("");
 
 function applyLang(){
@@ -297,12 +307,26 @@ function badge(){
 }
 function renderActions(){
   const a=$("#actions"); a.replaceChildren();
-  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
+  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal();refreshCanva()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
   else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
 }
-sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff()});
+sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff();
+  if(pendingCanva&&user){pendingCanva=false; $("#source").value="canva"; msg.textContent=""; dlg.showModal(); updateSource()}});
 
 /* ---------- Projets ---------- */
+/* ---------- Connexion Canva (API Connect, via la fonction Supabase « canva ») ---------- */
+async function canvaCall(body){const {data,error}=await sb.functions.invoke("canva",{body}); if(error) throw error; return data}
+async function refreshCanva(){
+  const box=$("#canvaBox"); box.hidden = $("#source").value!=="canva" || !user;
+  if(box.hidden) return;
+  let ok=false; try{ ok=(await canvaCall({action:"status"})).connected }catch{}
+  $("#canvaConnect").hidden=ok; $("#canvaConnect").textContent=t("cConnect"); $("#canvaPick").hidden=!ok;
+  if(!ok) return;
+  const sel=$("#cDesign"), cur=sel.value; sel.replaceChildren(el("option",{value:""},t("cNone")));
+  try{ (await canvaCall({action:"designs"})).forEach(d=>sel.append(el("option",{value:d.id},d.title||d.id))); keep(sel,cur) }catch{}
+}
+$("#canvaConnect").onclick=async()=>{try{location.href=(await canvaCall({action:"start"})).url}catch{msg.textContent=t("cFail")}};
+$("#cDesign").onchange=()=>{$("#link").required=!$("#cDesign").value};
 const canvaEmbed=u=>{const m=(u||"").match(/^https:\/\/(?:www\.)?canva\.com\/design\/([\w-]+)\/([\w-]+)(?:[\/?#]|$)/);return m?`https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`:null};
 function openEmbed(p,url){
   $("#vtitle").textContent=p.title; vbody.replaceChildren(); view.showModal();
@@ -312,9 +336,10 @@ function openEmbed(p,url){
 function updateSource(){
   const v=$("#source").value;
   $("#srcHelp").textContent = v==="canva" ? t("helpCanva") : v==="capcut" ? t("helpCapcut") : ""; $("#srcHelp").hidden=!v;
-  $("#link").required = v==="canva"; $("#file").required = v==="capcut";
+  $("#link").required = v==="canva" && !$("#cDesign").value; $("#file").required = v==="capcut";
   $("#file").accept = v==="capcut" ? ".mp4" : ".html,.py,.mp4,.mp3,.png,.pdf,.pptx";
   document.querySelector('label[for="link"]').textContent = t(v==="canva" ? "fLinkCanva" : "fLink");
+  refreshCanva();
 }
 function fillSources(){
   const cur=$("#source").value;
@@ -393,10 +418,16 @@ $("#form").onsubmit = async e=>{
   const f=e.target; let file_path=null, file_type=null;
   try{
     if(!user) throw new Error(t("needLogin"));
-    const file=f.file.files[0], source=f.source.value;
-    if(source==="canva" && !canvaEmbed(f.link.value.trim())) throw new Error(t("badCanva"));
+    const file=f.file.files[0], source=f.source.value, designId = source==="canva" ? $("#cDesign").value : "";
+    if(source==="canva" && !designId && !canvaEmbed(f.link.value.trim())) throw new Error(t("badCanva"));
     if(source==="capcut" && (!file || !/\.mp4$/i.test(file.name))) throw new Error(t("badCapcut"));
-    if(file){
+    if(designId){
+      msg.textContent=t("cImporting");
+      const r=await canvaCall({action:"import",designId,format:$("#cFormat").value}).catch(()=>null);
+      if(!r||r.error) throw new Error(t("cFail"));
+      file_path=r.file_path; file_type=r.file_type; msg.textContent="";
+    }
+    if(file && !designId){
       const ext=file.name.split(".").pop().toLowerCase();
       if(!TYPES[ext]) throw new Error(t("badFormat"));
       if(file.size>50*1024*1024) throw new Error(t("tooBig"));
@@ -536,6 +567,7 @@ function renderTools(){
     card.style.setProperty("--c",tl.color); box.append(card);
   });
 }
+if(new URLSearchParams(location.search).get("canva")==="connected"){pendingCanva=true; try{history.replaceState(null,"",location.pathname)}catch{}}
 applyLang();
 </script>
 </body>
