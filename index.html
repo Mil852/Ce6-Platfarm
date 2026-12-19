@@ -79,6 +79,9 @@ input[type=url],input[type=password]{direction:ltr}
 .cmt .del{margin-inline-start:8px}
 .cform{display:flex;gap:6px}
 .cform input{flex:1;padding:6px 10px;font-size:.92rem}
+.staffs{display:flex;flex-direction:column;gap:10px;max-width:640px}
+.staff{background:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.staff select{width:auto}
 </style>
 </head>
 <body>
@@ -92,6 +95,7 @@ input[type=url],input[type=password]{direction:ltr}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabP" data-i18n="tabProjects"></button>
     <button class="tab" role="tab" id="tabT" data-i18n="tabTools"></button>
+    <button class="tab" role="tab" id="tabA" data-i18n="tabAdmin" hidden></button>
   </div>
   <section id="pg-projects">
     <div class="filters"><select id="fSubj"></select><select id="fTheme"></select></div>
@@ -100,6 +104,11 @@ input[type=url],input[type=password]{direction:ltr}
   <section id="pg-tools" hidden>
     <p class="intro" data-i18n="toolsIntro"></p>
     <div class="tools" id="tools"></div>
+  </section>
+  <section id="pg-admin" hidden>
+    <p class="intro" data-i18n="staffIntro"></p>
+    <p class="err" id="staffMsg" role="alert"></p>
+    <div class="staffs" id="staffList"></div>
   </section>
 </div></main>
 
@@ -188,6 +197,8 @@ Object.assign(T.ar,{tabProjects:"المشاريع",tabTools:"الأدوات ال
 Object.assign(T.fr,{tabProjects:"Projets",tabTools:"Outils scolaires",toolsIntro:"Tout se passe sur ton appareil : aucun fichier n’est envoyé sur Internet.",chooseFile:"Choisis le fichier (ou les fichiers)",chooseFirst:"Choisis d’abord un fichier.",convert:"Convertir",working:"Conversion…",done:"Terminé ! Télécharge le fichier ci-dessous.",errTool:"Une erreur est survenue. Vérifie le fichier et réessaie.",page:"Page"});
 Object.assign(T.ar,{kEleve:"تلميذ(ة)",kPro:"أستاذ(ة) أو مؤطر(ة)",email:"البريد الإلكتروني",fullName:"الاسم الذي يظهر في الملاحظات",takenPro:"هذا البريد مسجّل بالفعل. سجّل الدخول.",badPro:"البريد الإلكتروني أو كلمة المرور غير صحيحة.",roleProf:"أستاذ(ة)",roleTuteur:"مؤطر(ة)",pending:"في انتظار التفعيل",addNote:"إضافة ملاحظة",notePh:"اكتب ملاحظتك…",send:"إرسال"});
 Object.assign(T.fr,{kEleve:"Élève",kPro:"Prof ou tuteur",email:"E-mail",fullName:"Nom affiché dans les commentaires",takenPro:"Cet e-mail a déjà un compte. Connecte-toi.",badPro:"E-mail ou mot de passe incorrect.",roleProf:"Prof",roleTuteur:"Tuteur",pending:"En attente d’activation",addNote:"Ajouter un commentaire",notePh:"Écris ton commentaire…",send:"Envoyer"});
+Object.assign(T.ar,{tabAdmin:"الإدارة",roleAdmin:"المشرف",staffIntro:"الحسابات المهنية (أساتذة ومؤطرون). اختر دور كل حساب بعد التأكد من هوية صاحبه. يجب على الشخص تسجيل الخروج ثم الدخول ليظهر دوره.",noStaff:"لا توجد حسابات مهنية بعد."});
+Object.assign(T.fr,{tabAdmin:"Administration",roleAdmin:"Admin",staffIntro:"Comptes professionnels (profs et tuteurs). Choisis le rôle de chaque compte après avoir vérifié l’identité de la personne. Elle doit se déconnecter puis se reconnecter pour que son rôle soit pris en compte.",noStaff:"Aucun compte professionnel pour l’instant."});
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
@@ -264,10 +275,12 @@ $("#aform").onsubmit=async e=>{
   }
   $("#asend").disabled=false;
 };
-const isStaff=u=>["prof","tuteur"].includes(u?.app_metadata?.role);
+const isStaff=u=>["prof","tuteur","admin"].includes(u?.app_metadata?.role);
+const isAdmin=u=>u?.app_metadata?.role==="admin";
+const roleLabel=r=>t(r==="prof"?"roleProf":r==="admin"?"roleAdmin":"roleTuteur");
 function badge(){
   const r=user.app_metadata?.role;
-  if(r) return el("span",{className:"role"},t(r==="prof"?"roleProf":"roleTuteur"));
+  if(r) return el("span",{className:"role"},roleLabel(r));
   return user.email?.endsWith("@ce6-projets.app") ? "" : el("span",{className:"role"},t("pending"));
 }
 function renderActions(){
@@ -275,7 +288,7 @@ function renderActions(){
   if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
   else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
 }
-sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();load()});
+sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff()});
 
 /* ---------- Projets ---------- */
 async function openFile(p){
@@ -302,7 +315,7 @@ async function openFile(p){
 function commentsBox(p){
   const box=el("div",{className:"cmts"});
   (p.comments||[]).forEach(c=>{
-    const row=el("div",{className:"cmt"}, el("b",{},c.author_name||"?"), c.author_role?el("span",{className:"role"},t(c.author_role==="prof"?"roleProf":"roleTuteur")):"", " "+c.body);
+    const row=el("div",{className:"cmt"}, el("b",{},c.author_name||"?"), c.author_role?el("span",{className:"role"},roleLabel(c.author_role)):"", " "+c.body);
     if(user && (isStaff(user)||c.author_id===user.id)){
       const d=el("button",{className:"del",title:t("del")},"✕");
       d.onclick=async()=>{await sb.from("comments").delete().eq("id",c.id);load()}; row.append(d);
@@ -372,12 +385,34 @@ async function remove(p){
 /* ---------- Onglets ---------- */
 let tab = location.hash==="#tools" ? "tools" : "projects";
 function renderTabs(){
-  $("#tabP").setAttribute("aria-selected",tab==="projects"); $("#tabT").setAttribute("aria-selected",tab==="tools");
-  $("#pg-projects").hidden = tab!=="projects"; $("#pg-tools").hidden = tab!=="tools";
+  const adm=isAdmin(user); if(tab==="admin"&&!adm) tab="projects";
+  $("#tabA").hidden=!adm;
+  for(const [k,id] of [["projects","P"],["tools","T"],["admin","A"]]) $("#tab"+id).setAttribute("aria-selected",tab===k);
+  $("#pg-projects").hidden = tab!=="projects"; $("#pg-tools").hidden = tab!=="tools"; $("#pg-admin").hidden = tab!=="admin";
 }
 const setHash=h=>{try{history.replaceState(null,"",h)}catch{}}; // ignoré dans un aperçu intégré (iframe)
 $("#tabP").onclick=()=>{tab="projects";setHash(location.pathname);renderTabs()};
 $("#tabT").onclick=()=>{tab="tools";setHash("#tools");renderTabs()};
+$("#tabA").onclick=()=>{tab="admin";setHash("#admin");renderTabs();loadStaff()};
+async function loadStaff(){
+  const box=$("#staffList"); box.replaceChildren(); $("#staffMsg").textContent="";
+  const {data,error}=await sb.rpc("admin_list_staff");
+  if(error){box.append(el("div",{className:"empty"},t("errLoad")));return}
+  if(!data.length){box.append(el("div",{className:"empty"},t("noStaff")));return}
+  data.forEach(u=>{
+    const locked = u.role==="admin" || u.email===user?.email;
+    const sel=el("select");
+    [["",t("pending")],["prof",t("roleProf")],["tuteur",t("roleTuteur")]].forEach(([v,l])=>sel.append(el("option",{value:v},l)));
+    if(u.role==="admin") sel.append(el("option",{value:"admin"},t("roleAdmin")));
+    sel.value=u.role||""; sel.disabled=locked; sel.setAttribute("aria-label",u.email);
+    sel.onchange=async()=>{
+      sel.disabled=true;
+      const {error}=await sb.rpc("admin_set_role",{target_email:u.email,new_role:sel.value});
+      if(error) $("#staffMsg").textContent=t("errTool"); else await loadStaff();
+    };
+    box.append(el("div",{className:"staff"},el("div",{},el("b",{},u.name||"—"),el("br"),el("span",{className:"by"},u.email)),sel));
+  });
+}
 
 /* ---------- Outils scolaires (tout se fait dans le navigateur) ---------- */
 const V="https://cdn.jsdelivr.net/npm/";
