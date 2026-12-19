@@ -82,6 +82,7 @@ input[type=url],input[type=password]{direction:ltr}
 .staffs{display:flex;flex-direction:column;gap:10px;max-width:640px}
 .staff{background:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .staff select{width:auto}
+.hint{margin:6px 0 0;font-size:.92rem;color:var(--muted);background:#f2f5ff;border-radius:10px;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -135,6 +136,8 @@ input[type=url],input[type=password]{direction:ltr}
     <label for="subject" data-i18n="fSubject"></label><select id="subject" name="subject"></select>
     <label for="theme" data-i18n="fTheme"></label><select id="theme" name="theme"></select>
     <label for="description" data-i18n="fDesc"></label><textarea id="description" name="description" rows="3" maxlength="1000"></textarea>
+    <label for="source" data-i18n="fSource"></label><select id="source" name="source"></select>
+    <p class="hint" id="srcHelp" hidden></p>
     <label for="link" data-i18n="fLink"></label><input id="link" name="link" type="url" placeholder="https://">
     <label for="file" data-i18n="fFile"></label><input id="file" name="file" type="file" accept=".html,.py,.mp4,.mp3,.png,.pdf,.pptx">
     <p class="err" id="msg" role="alert"></p>
@@ -199,6 +202,15 @@ Object.assign(T.ar,{kEleve:"تلميذ(ة)",kPro:"أستاذ(ة) أو مؤطر(�
 Object.assign(T.fr,{kEleve:"Élève",kPro:"Prof ou tuteur",email:"E-mail",fullName:"Nom affiché dans les commentaires",takenPro:"Cet e-mail a déjà un compte. Connecte-toi.",badPro:"E-mail ou mot de passe incorrect.",roleProf:"Prof",roleTuteur:"Tuteur",pending:"En attente d’activation",addNote:"Ajouter un commentaire",notePh:"Écris ton commentaire…",send:"Envoyer"});
 Object.assign(T.ar,{tabAdmin:"الإدارة",roleAdmin:"المشرف",staffIntro:"الحسابات المهنية (أساتذة ومؤطرون). اختر دور كل حساب بعد التأكد من هوية صاحبه. يجب على الشخص تسجيل الخروج ثم الدخول ليظهر دوره.",noStaff:"لا توجد حسابات مهنية بعد."});
 Object.assign(T.fr,{tabAdmin:"Administration",roleAdmin:"Admin",staffIntro:"Comptes professionnels (profs et tuteurs). Choisis le rôle de chaque compte après avoir vérifié l’identité de la personne. Elle doit se déconnecter puis se reconnecter pour que son rôle soit pris en compte.",noStaff:"Aucun compte professionnel pour l’instant."});
+Object.assign(T.ar,{fSource:"المصدر",srcDevice:"ملف من جهازي",srcCanva:"Canva",srcCapcut:"CapCut",fLinkCanva:"رابط Canva",
+ helpCanva:"في Canva: اضغط «مشاركة»، اختر «أي شخص لديه الرابط يمكنه العرض»، ثم انسخ الرابط والصقه هنا. يمكنك أيضا تنزيل التصميم بصيغة PDF أو PPTX أو MP4 ورفعه كملف.",
+ helpCapcut:"في CapCut: اضغط «تصدير» واحفظ الفيديو بصيغة MP4، ثم اختر الملف هنا.",
+ badCanva:"الرابط غير صالح. انسخ رابط المشاركة من Canva (يبدأ بـ canva.com/design/).",badCapcut:"ارفع فيديو بصيغة MP4 مُصدَّرا من CapCut."});
+Object.assign(T.fr,{fSource:"Source",srcDevice:"Fichier de mon appareil",srcCanva:"Canva",srcCapcut:"CapCut",fLinkCanva:"Lien Canva",
+ helpCanva:"Dans Canva : clique sur « Partager », choisis « Toute personne disposant du lien peut afficher », copie le lien et colle-le ici. Tu peux aussi télécharger ton design en PDF, PPTX ou MP4 et l’envoyer comme fichier.",
+ helpCapcut:"Dans CapCut : clique sur « Exporter », enregistre la vidéo en MP4, puis choisis le fichier ici.",
+ badCanva:"Lien invalide. Copie le lien de partage Canva (il commence par canva.com/design/).",badCapcut:"Envoie une vidéo MP4 exportée depuis CapCut."});
+T.ar.act.canva="عرض"; T.fr.act.canva="Voir";
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
@@ -213,7 +225,7 @@ function applyLang(){
   const cur=$("#subject").value;
   $("#subject").innerHTML = Object.keys(SUBJECTS).map(k=>`<option value="${k}">${T[lang].subj[k]}</option>`).join("");
   if(cur) $("#subject").value=cur;
-  fillThemes(); fillFilters(); renderTools(); renderTabs();
+  fillThemes(); fillFilters(); renderTools(); renderTabs(); fillSources();
   updateAuth(); renderActions();
 }
 const keep=(sel,v)=>{if([...sel.options].some(o=>o.value===v)) sel.value=v};
@@ -291,6 +303,25 @@ function renderActions(){
 sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff()});
 
 /* ---------- Projets ---------- */
+const canvaEmbed=u=>{const m=(u||"").match(/^https:\/\/(?:www\.)?canva\.com\/design\/([\w-]+)\/([\w-]+)(?:[\/?#]|$)/);return m?`https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`:null};
+function openEmbed(p,url){
+  $("#vtitle").textContent=p.title; vbody.replaceChildren(); view.showModal();
+  const fr=el("iframe",{src:url,title:p.title}); fr.allowFullscreen=true; fr.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups allow-forms");
+  vbody.append(fr, el("p",{},el("a",{href:p.link,target:"_blank",rel:"noopener"},t("link"))));
+}
+function updateSource(){
+  const v=$("#source").value;
+  $("#srcHelp").textContent = v==="canva" ? t("helpCanva") : v==="capcut" ? t("helpCapcut") : ""; $("#srcHelp").hidden=!v;
+  $("#link").required = v==="canva"; $("#file").required = v==="capcut";
+  $("#file").accept = v==="capcut" ? ".mp4" : ".html,.py,.mp4,.mp3,.png,.pdf,.pptx";
+  document.querySelector('label[for="link"]').textContent = t(v==="canva" ? "fLinkCanva" : "fLink");
+}
+function fillSources(){
+  const cur=$("#source").value;
+  $("#source").innerHTML=[["","srcDevice"],["canva","srcCanva"],["capcut","srcCapcut"]].map(([v,k])=>`<option value="${v}">${t(k)}</option>`).join("");
+  keep($("#source"),cur); updateSource();
+}
+$("#source").onchange=updateSource;
 async function openFile(p){
   const url=fileUrl(p.file_path); $("#vtitle").textContent=p.title; vbody.replaceChildren(); view.showModal();
   if(p.file_type==="png") vbody.append(el("img",{src:url,alt:p.title}));
@@ -343,13 +374,15 @@ async function load(){
     const key = SUBJECTS[p.subject] ? p.subject : "Autre", c = SUBJECTS[key], ty = p.file_type;
     const label = T[lang].subj[key];
     const thumb = ty==="png" ? el("div",{className:"thumb"},el("img",{src:fileUrl(p.file_path),alt:p.title,loading:"lazy"}))
-                : TYPES[ty] ? el("div",{className:"thumb type"},t("type")[ty]) : el("div",{className:"thumb"},[...label][0]);
+                : TYPES[ty] ? el("div",{className:"thumb type"},t("type")[ty]) : p.source==="canva" ? el("div",{className:"thumb type"},"Canva") : el("div",{className:"thumb"},[...label][0]);
     const meta = el("div",{className:"meta"});
     if(p.file_path){const o=el("button",{className:"open"},t("act")[ty]||t("act").html); o.onclick=()=>openFile(p); meta.append(o)}
+    const emb = p.source==="canva" ? canvaEmbed(p.link) : null;
+    if(emb){const o=el("button",{className:"open"},t("act").canva); o.onclick=()=>openEmbed(p,emb); meta.append(o)}
     if(p.link) meta.append(el("a",{href:p.link,target:"_blank",rel:"noopener"},t("link")));
     if(user && (p.author_id===user.id || isStaff(user))){const d=el("button",{className:"del"},t("del")); d.onclick=()=>remove(p); meta.append(d)}
     meta.append(el("span",{className:"date"},new Date(p.created_at).toLocaleDateString(t("locale"),{day:"numeric",month:"long"})));
-    const tags = el("div",{className:"tags"}, el("span",{className:"chip"},label)); const tl=THEMES[key]?.[p.theme]?.[lang]; if(tl) tags.append(el("span",{className:"chip theme"},tl)); if(p.author_name) tags.append(el("span",{className:"by"},`${t("by")} ${p.author_name}`));
+    const tags = el("div",{className:"tags"}, el("span",{className:"chip"},label)); const tl=THEMES[key]?.[p.theme]?.[lang]; if(tl) tags.append(el("span",{className:"chip theme"},tl)); if(p.source) tags.append(el("span",{className:"chip theme"},p.source==="canva"?"Canva":"CapCut")); if(p.author_name) tags.append(el("span",{className:"by"},`${t("by")} ${p.author_name}`));
     const card = el("article",{className:"card"}, thumb, el("div",{className:"body"}, tags, el("h3",{},p.title), el("p",{},p.description||""), commentsBox(p), meta));
     card.style.setProperty("--c",c); grid.append(card);
   });
@@ -360,7 +393,9 @@ $("#form").onsubmit = async e=>{
   const f=e.target; let file_path=null, file_type=null;
   try{
     if(!user) throw new Error(t("needLogin"));
-    const file=f.file.files[0];
+    const file=f.file.files[0], source=f.source.value;
+    if(source==="canva" && !canvaEmbed(f.link.value.trim())) throw new Error(t("badCanva"));
+    if(source==="capcut" && (!file || !/\.mp4$/i.test(file.name))) throw new Error(t("badCapcut"));
     if(file){
       const ext=file.name.split(".").pop().toLowerCase();
       if(!TYPES[ext]) throw new Error(t("badFormat"));
@@ -369,9 +404,9 @@ $("#form").onsubmit = async e=>{
       const up=await sb.storage.from("projets").upload(file_path,file,{contentType:TYPES[ext].mime});
       if(up.error) throw new Error(t("upFail"));
     }
-    const {error}=await sb.from("projects").insert({title:f.title.value.trim(),subject:f.subject.value,description:f.description.value.trim(),link:f.link.value.trim()||null,theme:f.theme.value||null,file_path,file_type});
+    const {error}=await sb.from("projects").insert({title:f.title.value.trim(),subject:f.subject.value,description:f.description.value.trim(),link:f.link.value.trim()||null,theme:f.theme.value||null,file_path,file_type,...(source?{source}:{})});
     if(error) throw new Error(t("pubFail"));
-    f.reset(); fillThemes(); dlg.close(); load();
+    f.reset(); fillThemes(); updateSource(); dlg.close(); load();
   }catch(err){msg.textContent=err.message}
   $("#send").disabled=false;
 };
