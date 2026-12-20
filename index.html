@@ -315,7 +315,12 @@ sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions(
 
 /* ---------- Projets ---------- */
 /* ---------- Connexion Canva (API Connect, via la fonction Supabase « canva ») ---------- */
-async function canvaCall(body){const {data,error}=await sb.functions.invoke("canva",{body}); if(error) throw error; return data}
+async function canvaCall(body){
+  const {data,error}=await sb.functions.invoke("canva",{body});
+  if(error){let j=null; try{j=await error.context.json()}catch{} const e=new Error(j?.error||"network"); e.detail=j?.detail||""; throw e}
+  return data;
+}
+const canvaWhy=e=>`${t("cFail")} (${e.message}${e.detail?": "+String(e.detail).slice(0,200):""})`;
 async function refreshCanva(){
   const box=$("#canvaBox"); box.hidden = $("#source").value!=="canva" || !user;
   if(box.hidden) return;
@@ -325,7 +330,7 @@ async function refreshCanva(){
   const sel=$("#cDesign"), cur=sel.value; sel.replaceChildren(el("option",{value:""},t("cNone")));
   try{ (await canvaCall({action:"designs"})).forEach(d=>sel.append(el("option",{value:d.id},d.title||d.id))); keep(sel,cur) }catch{}
 }
-$("#canvaConnect").onclick=async()=>{try{location.href=(await canvaCall({action:"start"})).url}catch{msg.textContent=t("cFail")}};
+$("#canvaConnect").onclick=async()=>{try{location.href=(await canvaCall({action:"start"})).url}catch(e){msg.textContent=canvaWhy(e)}};
 $("#cDesign").onchange=()=>{$("#link").required=!$("#cDesign").value};
 const canvaEmbed=u=>{const m=(u||"").match(/^https:\/\/(?:www\.)?canva\.com\/design\/([\w-]+)\/([\w-]+)(?:[\/?#]|$)/);return m?`https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`:null};
 function openEmbed(p,url){
@@ -423,8 +428,7 @@ $("#form").onsubmit = async e=>{
     if(source==="capcut" && (!file || !/\.mp4$/i.test(file.name))) throw new Error(t("badCapcut"));
     if(designId){
       msg.textContent=t("cImporting");
-      const r=await canvaCall({action:"import",designId,format:$("#cFormat").value}).catch(()=>null);
-      if(!r||r.error) throw new Error(t("cFail"));
+      let r; try{ r=await canvaCall({action:"import",designId,format:$("#cFormat").value}) }catch(e){ throw new Error(canvaWhy(e)) }
       file_path=r.file_path; file_type=r.file_type; msg.textContent="";
     }
     if(file && !designId){
