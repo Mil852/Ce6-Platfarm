@@ -316,7 +316,7 @@ sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions(
 /* ---------- Projets ---------- */
 /* ---------- Connexion Canva (API Connect, via la fonction Supabase « canva ») ---------- */
 async function canvaCall(body){
-  const {data,error}=await sb.functions.invoke("canva",{body});
+  const {data,error}=await sb.functions.invoke("smart-worker",{body});
   if(error){let j=null; try{j=await error.context.json()}catch{} const e=new Error(j?.error||"network"); e.detail=j?.detail||""; throw e}
   return data;
 }
