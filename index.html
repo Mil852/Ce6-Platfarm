@@ -83,6 +83,16 @@ input[type=url],input[type=password]{direction:ltr}
 .staff{background:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .staff select{width:auto}
 .hint{margin:6px 0 0;font-size:.92rem;color:var(--muted);background:#f2f5ff;border-radius:10px;padding:8px 10px}
+.post{background:#fff;border-radius:18px;padding:16px;margin-bottom:16px}
+.post textarea{margin-bottom:0}
+.who{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.who .by{margin-inline-start:auto;font-weight:400;font-size:.85rem}
+.pbody{white-space:pre-wrap;margin:8px 0;overflow-wrap:anywhere}
+.acts{display:flex;gap:14px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.lk{background:none;border:2px solid #cfd5f5;border-radius:99px;padding:2px 12px;cursor:pointer;font:700 .95rem Fredoka,Cairo;color:var(--muted)}
+.lk.on{color:#d6336c;border-color:#d6336c}
+.flag{background:#b3261e;color:#fff;border-radius:99px;padding:0 8px;font-size:.8rem}
+#feed .empty{grid-column:auto}
 </style>
 </head>
 <body>
@@ -96,6 +106,7 @@ input[type=url],input[type=password]{direction:ltr}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabP" data-i18n="tabProjects"></button>
     <button class="tab" role="tab" id="tabT" data-i18n="tabTools"></button>
+    <button class="tab" role="tab" id="tabN" data-i18n="tabNet"></button>
     <button class="tab" role="tab" id="tabA" data-i18n="tabAdmin" hidden></button>
   </div>
   <section id="pg-projects">
@@ -105,6 +116,14 @@ input[type=url],input[type=password]{direction:ltr}
   <section id="pg-tools" hidden>
     <p class="intro" data-i18n="toolsIntro"></p>
     <div class="tools" id="tools"></div>
+  </section>
+  <section id="pg-network" hidden>
+    <p class="intro" data-i18n="netIntro"></p>
+    <form id="composer" class="post" hidden>
+      <textarea id="postText" maxlength="1000" rows="3" aria-label="post"></textarea>
+      <div class="row"><button class="btn" id="postBtn" data-i18n="publishBtn"></button></div>
+    </form>
+    <div id="feed"></div>
   </section>
   <section id="pg-admin" hidden>
     <p class="intro" data-i18n="staffIntro"></p>
@@ -221,6 +240,8 @@ Object.assign(T.fr,{fSource:"Source",srcDevice:"Fichier de mon appareil",srcCanv
 Object.assign(T.ar,{cConnect:"ربط حسابي في Canva",cDesign:"اختر تصميما من حسابي",cNone:"— لا شيء (سأستعمل رابطا) —",cFormat:"صيغة الملف",cOr:"أو اترك الاختيار فارغا والصق رابط المشاركة أدناه.",cImporting:"جارٍ استيراد التصميم من Canva… قد يستغرق دقيقة.",cFail:"تعذّر استيراد التصميم. أعد المحاولة."});
 Object.assign(T.fr,{cConnect:"Connecter mon compte Canva",cDesign:"Choisis un design de mon compte",cNone:"— Aucun (j’utiliserai un lien) —",cFormat:"Format du fichier",cOr:"Ou laisse vide et colle un lien de partage ci-dessous.",cImporting:"Import depuis Canva en cours… cela peut prendre une minute.",cFail:"L’import depuis Canva a échoué. Réessaie."});
 T.ar.act.canva="عرض"; T.fr.act.canva="Voir";
+Object.assign(T.ar,{tabNet:"شبكة القسم",netIntro:"فضاء القسم: شارك أفكارك بلطف واحترام. لا تكتب أبدا معلومات شخصية (العنوان، الهاتف…). الأساتذة يراقبون المنشورات.",netPh:"ماذا تريد أن تشارك مع القسم؟",netLogin:"سجّل الدخول لرؤية شبكة القسم.",netEmpty:"لا توجد منشورات بعد. كن أول من يكتب!",commentPh:"اكتب تعليقا…",report:"إبلاغ",reported:"شكرا، تم إبلاغ الأساتذة.",confirmDelPost:"هل تريد حذف هذا المنشور؟"});
+Object.assign(T.fr,{tabNet:"Réseau de la classe",netIntro:"L’espace de la classe : partage tes idées avec gentillesse et respect. N’écris jamais d’informations personnelles (adresse, téléphone…). Les profs surveillent les publications.",netPh:"Qu’as-tu envie de partager avec la classe ?",netLogin:"Connecte-toi pour voir le réseau de la classe.",netEmpty:"Aucune publication pour l’instant. Sois le premier !",commentPh:"Écris un commentaire…",report:"Signaler",reported:"Merci, les profs ont été prévenus.",confirmDelPost:"Supprimer cette publication ?"});
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
@@ -235,7 +256,7 @@ function applyLang(){
   const cur=$("#subject").value;
   $("#subject").innerHTML = Object.keys(SUBJECTS).map(k=>`<option value="${k}">${T[lang].subj[k]}</option>`).join("");
   if(cur) $("#subject").value=cur;
-  fillThemes(); fillFilters(); renderTools(); renderTabs(); fillSources();
+  fillThemes(); fillFilters(); renderTools(); renderTabs(); fillSources(); $("#postText").placeholder=t("netPh");
   updateAuth(); renderActions();
 }
 const keep=(sel,v)=>{if([...sel.options].some(o=>o.value===v)) sel.value=v};
@@ -310,7 +331,7 @@ function renderActions(){
   if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal();refreshCanva()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
   else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
 }
-sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff();
+sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff(); if(tab==="network") loadNet();
   if(pendingCanva&&user){pendingCanva=false; $("#source").value="canva"; msg.textContent=""; dlg.showModal(); updateSource()}});
 
 /* ---------- Projets ---------- */
@@ -453,17 +474,56 @@ async function remove(p){
   load();
 }
 /* ---------- Onglets ---------- */
-let tab = location.hash==="#tools" ? "tools" : "projects";
+let tab = location.hash==="#tools" ? "tools" : location.hash==="#network" ? "network" : "projects";
 function renderTabs(){
   const adm=isAdmin(user); if(tab==="admin"&&!adm) tab="projects";
   $("#tabA").hidden=!adm;
-  for(const [k,id] of [["projects","P"],["tools","T"],["admin","A"]]) $("#tab"+id).setAttribute("aria-selected",tab===k);
-  $("#pg-projects").hidden = tab!=="projects"; $("#pg-tools").hidden = tab!=="tools"; $("#pg-admin").hidden = tab!=="admin";
+  for(const [k,id] of [["projects","P"],["tools","T"],["network","N"],["admin","A"]]) $("#tab"+id).setAttribute("aria-selected",tab===k);
+  $("#pg-projects").hidden = tab!=="projects"; $("#pg-tools").hidden = tab!=="tools"; $("#pg-network").hidden = tab!=="network"; $("#pg-admin").hidden = tab!=="admin";
 }
 const setHash=h=>{try{history.replaceState(null,"",h)}catch{}}; // ignoré dans un aperçu intégré (iframe)
 $("#tabP").onclick=()=>{tab="projects";setHash(location.pathname);renderTabs()};
 $("#tabT").onclick=()=>{tab="tools";setHash("#tools");renderTabs()};
+$("#tabN").onclick=()=>{tab="network";setHash("#network");renderTabs();loadNet()};
 $("#tabA").onclick=()=>{tab="admin";setHash("#admin");renderTabs();loadStaff()};
+/* ---------- Réseau de la classe ---------- */
+async function loadNet(){
+  const feed=$("#feed"); feed.replaceChildren(); $("#composer").hidden=!user;
+  if(!user){feed.append(el("div",{className:"empty"},t("netLogin")));return}
+  const staff=isStaff(user);
+  const {data:posts,error}=await sb.from("posts").select("*, post_comments(*), post_likes(user_id)"+(staff?", reports(count)":""))
+    .order("created_at",{ascending:false}).order("created_at",{referencedTable:"post_comments",ascending:true}).limit(50);
+  if(error){feed.append(el("div",{className:"empty"},t("errLoad")));return}
+  if(!posts.length){feed.append(el("div",{className:"empty"},t("netEmpty")));return}
+  posts.forEach(p=>feed.append(postCard(p,staff)));
+}
+function postCard(p,staff){
+  const liked=p.post_likes.some(l=>l.user_id===user.id), nrep=p.reports?.[0]?.count||0;
+  const head=el("div",{className:"who"},el("b",{},p.author_name||"?"),p.author_role?el("span",{className:"role"},roleLabel(p.author_role)):"",
+    el("span",{className:"by"},new Date(p.created_at).toLocaleString(t("locale"),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})));
+  if(staff&&nrep) head.append(el("span",{className:"flag"},"⚑ "+nrep));
+  const like=el("button",{className:"lk"+(liked?" on":""),type:"button"},`♥ ${p.post_likes.length}`);
+  like.onclick=async()=>{ if(liked) await sb.from("post_likes").delete().eq("post_id",p.id).eq("user_id",user.id); else await sb.from("post_likes").insert({post_id:p.id}); loadNet() };
+  const acts=el("div",{className:"acts"},like);
+  if(p.author_id!==user.id){const rp=el("button",{className:"del"},"⚑ "+t("report")); rp.onclick=async()=>{await sb.from("reports").insert({post_id:p.id}); rp.textContent=t("reported"); rp.disabled=true}; acts.append(rp)}
+  if(p.author_id===user.id||staff){const d=el("button",{className:"del"},t("del")); d.onclick=async()=>{if(confirm(t("confirmDelPost"))){await sb.from("posts").delete().eq("id",p.id);loadNet()}}; acts.append(d)}
+  const cm=el("div",{className:"cmts"});
+  p.post_comments.forEach(c=>{
+    const row=el("div",{className:"cmt"},el("b",{},c.author_name||"?"),c.author_role?el("span",{className:"role"},roleLabel(c.author_role)):""," "+c.body);
+    if(c.author_id===user.id||staff){const x=el("button",{className:"del",title:t("del")},"✕"); x.onclick=async()=>{await sb.from("post_comments").delete().eq("id",c.id);loadNet()}; row.append(x)}
+    cm.append(row);
+  });
+  const inp=el("input",{maxLength:500,placeholder:t("commentPh")}); inp.setAttribute("aria-label",t("commentPh"));
+  const f=el("form",{className:"cform"},inp,el("button",{className:"open",type:"submit"},t("send")));
+  f.onsubmit=async e=>{e.preventDefault();const body=inp.value.trim();if(!body)return;await sb.from("post_comments").insert({post_id:p.id,body});loadNet()};
+  const card=el("article",{className:"post"},head,el("p",{className:"pbody"},p.body),acts,cm,f);
+  card.style.setProperty("--c","#2b3fd6"); return card;
+}
+$("#composer").onsubmit=async e=>{
+  e.preventDefault(); const body=$("#postText").value.trim(); if(!body) return;
+  $("#postBtn").disabled=true; const {error}=await sb.from("posts").insert({body}); $("#postBtn").disabled=false;
+  if(!error){$("#postText").value=""; loadNet()}
+};
 async function loadStaff(){
   const box=$("#staffList"); box.replaceChildren(); $("#staffMsg").textContent="";
   const {data,error}=await sb.rpc("admin_list_staff");
