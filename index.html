@@ -93,6 +93,15 @@ input[type=url],input[type=password]{direction:ltr}
 .lk.on{color:#d6336c;border-color:#d6336c}
 .flag{background:#b3261e;color:#fff;border-radius:99px;padding:0 8px;font-size:.8rem}
 #feed .empty{grid-column:auto}
+.gcard{background:linear-gradient(135deg,#5b2be0,#2b3fd6 60%,#00a8ff);color:#fff;border-radius:16px;padding:14px;margin:8px 0}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 1.2rem Fredoka,Cairo}
+.glv{background:var(--sun);color:var(--ink);border-radius:99px;padding:0 12px;font-size:1rem}
+.gstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px;text-align:center}
+.gst span{display:block;font-size:.78rem;opacity:.85}
+.gst b{font:700 1.3rem Fredoka,Cairo;overflow-wrap:anywhere}
+.gcard small{opacity:.75}
+#cardForm{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#cardForm .hint,#cardForm .wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -121,7 +130,16 @@ input[type=url],input[type=password]{direction:ltr}
     <p class="intro" data-i18n="netIntro"></p>
     <form id="composer" class="post" hidden>
       <textarea id="postText" maxlength="1000" rows="3" aria-label="post"></textarea>
-      <div class="row"><button class="btn" id="postBtn" data-i18n="publishBtn"></button></div>
+      <div id="cardForm" hidden>
+        <p class="hint" data-i18n="gcWarn"></p>
+        <div class="wide"><label for="gcNick" data-i18n="gcNick"></label><input id="gcNick" maxlength="20"></div>
+        <div><label for="gcLevel" data-i18n="gcLevel"></label><input id="gcLevel" type="number" min="0" max="9999999"></div>
+        <div><label for="gcKills" data-i18n="gcKills"></label><input id="gcKills" type="number" min="0" max="9999999"></div>
+        <div><label for="gcWins" data-i18n="gcWins"></label><input id="gcWins" type="number" min="0" max="9999999"></div>
+        <div><label for="gcRank" data-i18n="gcRank"></label><select id="gcRank">
+          <option value="" data-i18n="gcNoRank"></option><option>Bronze</option><option>Silver</option><option>Gold</option><option>Platinum</option><option>Diamond</option><option>Elite</option><option>Champion</option><option>Unreal</option></select></div>
+      </div>
+      <div class="row"><button type="button" class="btn alt" id="cardBtn" data-i18n="gcBtn"></button><button class="btn" id="postBtn" data-i18n="publishBtn"></button></div>
     </form>
     <div id="feed"></div>
   </section>
@@ -242,6 +260,8 @@ Object.assign(T.fr,{cConnect:"Connecter mon compte Canva",cDesign:"Choisis un de
 T.ar.act.canva="عرض"; T.fr.act.canva="Voir";
 Object.assign(T.ar,{tabNet:"شبكة القسم",netIntro:"فضاء القسم: شارك أفكارك بلطف واحترام. لا تكتب أبدا معلومات شخصية (العنوان، الهاتف…). الأساتذة يراقبون المنشورات.",netPh:"ماذا تريد أن تشارك مع القسم؟",netLogin:"سجّل الدخول لرؤية شبكة القسم.",netEmpty:"لا توجد منشورات بعد. كن أول من يكتب!",commentPh:"اكتب تعليقا…",report:"إبلاغ",reported:"شكرا، تم إبلاغ الأساتذة.",confirmDelPost:"هل تريد حذف هذا المنشور؟"});
 Object.assign(T.fr,{tabNet:"Réseau de la classe",netIntro:"L’espace de la classe : partage tes idées avec gentillesse et respect. N’écris jamais d’informations personnelles (adresse, téléphone…). Les profs surveillent les publications.",netPh:"Qu’as-tu envie de partager avec la classe ?",netLogin:"Connecte-toi pour voir le réseau de la classe.",netEmpty:"Aucune publication pour l’instant. Sois le premier !",commentPh:"Écris un commentaire…",report:"Signaler",reported:"Merci, les profs ont été prévenus.",confirmDelPost:"Supprimer cette publication ?"});
+Object.assign(T.ar,{gcBtn:"🎮 بطاقة اللاعب",gcWarn:"بطاقة للتسلية: لا تكتب اسم حسابك الحقيقي في اللعبة، والأرقام يصرّح بها اللاعب بنفسه.",gcNick:"اسم البطاقة",gcLevel:"المستوى",gcKills:"الإقصاءات",gcWins:"الانتصارات",gcRank:"التصنيف",gcNoRank:"غير مصنّف",gcNote:"أرقام مصرّح بها"});
+Object.assign(T.fr,{gcBtn:"🎮 Carte de joueur",gcWarn:"Carte pour le plaisir : n’écris pas ton vrai pseudo de jeu ; les chiffres sont déclarés par le joueur.",gcNick:"Nom de la carte",gcLevel:"Niveau",gcKills:"Éliminations",gcWins:"Victoires",gcRank:"Classement",gcNoRank:"Non classé",gcNote:"Chiffres déclarés"});
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
@@ -516,13 +536,28 @@ function postCard(p,staff){
   const inp=el("input",{maxLength:500,placeholder:t("commentPh")}); inp.setAttribute("aria-label",t("commentPh"));
   const f=el("form",{className:"cform"},inp,el("button",{className:"open",type:"submit"},t("send")));
   f.onsubmit=async e=>{e.preventDefault();const body=inp.value.trim();if(!body)return;await sb.from("post_comments").insert({post_id:p.id,body});loadNet()};
-  const card=el("article",{className:"post"},head,el("p",{className:"pbody"},p.body),acts,cm,f);
+  const card=el("article",{className:"post"},head,p.card?gameCard(p.card):el("p",{className:"pbody"},p.body),acts,cm,f);
   card.style.setProperty("--c","#2b3fd6"); return card;
 }
+const RANKS=["Bronze","Silver","Gold","Platinum","Diamond","Elite","Champion","Unreal"];
+const gStat=(l,v)=>el("div",{className:"gst"},el("span",{},l),el("b",{},v));
+function gameCard(c){
+  const n=v=>Math.max(0,Math.min(9999999,Math.floor(Number(v)||0))).toLocaleString(t("locale"));
+  return el("div",{className:"gcard"},
+    el("div",{className:"gtop"},el("b",{},String(c.nick||"").slice(0,20)),el("span",{className:"glv"},"LV "+n(c.level))),
+    el("div",{className:"gstats"},gStat(t("gcKills"),n(c.kills)),gStat(t("gcWins"),n(c.wins)),gStat(t("gcRank"),RANKS.includes(c.rank)?c.rank:t("gcNoRank"))),
+    el("small",{},t("gcNote")));
+}
+$("#cardBtn").onclick=()=>{const on=$("#cardForm").hidden; $("#cardForm").hidden=!on; $("#postText").hidden=on};
 $("#composer").onsubmit=async e=>{
-  e.preventDefault(); const body=$("#postText").value.trim(); if(!body) return;
-  $("#postBtn").disabled=true; const {error}=await sb.from("posts").insert({body}); $("#postBtn").disabled=false;
-  if(!error){$("#postText").value=""; loadNet()}
+  e.preventDefault(); let row;
+  if(!$("#cardForm").hidden){
+    const g=id=>Math.max(0,Math.min(9999999,Math.floor(Number($(id).value)||0)));
+    const nick=$("#gcNick").value.trim().slice(0,20); if(!nick) return;
+    row={body:"🎮",card:{nick,level:g("#gcLevel"),kills:g("#gcKills"),wins:g("#gcWins"),rank:$("#gcRank").value}};
+  }else{const body=$("#postText").value.trim(); if(!body) return; row={body}}
+  $("#postBtn").disabled=true; const {error}=await sb.from("posts").insert(row); $("#postBtn").disabled=false;
+  if(!error){$("#postText").value=""; $("#cardForm").querySelectorAll("input").forEach(i=>i.value=""); $("#cardForm").hidden=true; $("#postText").hidden=false; loadNet()}
 };
 async function loadStaff(){
   const box=$("#staffList"); box.replaceChildren(); $("#staffMsg").textContent="";
