@@ -162,6 +162,7 @@ input[type=url],input[type=password]{direction:ltr}
     <label for="pwd" data-i18n="pwd"></label><input id="pwd" type="password" minlength="6" required>
     <p class="err" id="amsg" role="alert"></p>
     <div class="row"><button type="button" class="btn alt" id="acancel" data-i18n="cancel"></button><button class="btn" id="asend"></button></div>
+    <p class="swap"><button type="button" class="btn alt" id="dcLogin" data-i18n="dcLogin"></button></p>
     <p class="swap"><a href="#" id="aswap"></a></p>
   </form>
 </dialog>
@@ -262,6 +263,8 @@ Object.assign(T.ar,{tabNet:"شبكة القسم",netIntro:"فضاء القسم: 
 Object.assign(T.fr,{tabNet:"Réseau de la classe",netIntro:"L’espace de la classe : partage tes idées avec gentillesse et respect. N’écris jamais d’informations personnelles (adresse, téléphone…). Les profs surveillent les publications.",netPh:"Qu’as-tu envie de partager avec la classe ?",netLogin:"Connecte-toi pour voir le réseau de la classe.",netEmpty:"Aucune publication pour l’instant. Sois le premier !",commentPh:"Écris un commentaire…",report:"Signaler",reported:"Merci, les profs ont été prévenus.",confirmDelPost:"Supprimer cette publication ?"});
 Object.assign(T.ar,{gcBtn:"🎮 بطاقة اللاعب",gcWarn:"بطاقة للتسلية: لا تكتب اسم حسابك الحقيقي في اللعبة، والأرقام يصرّح بها اللاعب بنفسه.",gcNick:"اسم البطاقة",gcLevel:"المستوى",gcKills:"الإقصاءات",gcWins:"الانتصارات",gcRank:"التصنيف",gcNoRank:"غير مصنّف",gcNote:"أرقام مصرّح بها"});
 Object.assign(T.fr,{gcBtn:"🎮 Carte de joueur",gcWarn:"Carte pour le plaisir : n’écris pas ton vrai pseudo de jeu ; les chiffres sont déclarés par le joueur.",gcNick:"Nom de la carte",gcLevel:"Niveau",gcKills:"Éliminations",gcWins:"Victoires",gcRank:"Classement",gcNoRank:"Non classé",gcNote:"Chiffres déclarés"});
+Object.assign(T.ar,{dcLogin:"الدخول عبر Discord",dcLink:"ربط Discord",dcLinked:"Discord ✓",dcLinkFail:"تعذّر ربط Discord.",dcNotLinked:"حساب Discord هذا غير مرتبط بأي حساب في الموقع. سجّل الدخول أولا بالاسم وكلمة المرور، ثم اضغط «ربط Discord»."});
+Object.assign(T.fr,{dcLogin:"Se connecter avec Discord",dcLink:"Lier mon Discord",dcLinked:"Discord ✓",dcLinkFail:"Impossible de lier Discord.",dcNotLinked:"Ce compte Discord n’est lié à aucun compte du site. Connecte-toi d’abord avec ton prénom et ton mot de passe, puis clique sur « Lier mon Discord »."});
 let lang = (()=>{try{return localStorage.getItem("lang")}catch{return null}})() || "ar";
 const t = k => T[lang][k];
 const $ = s => document.querySelector(s);
@@ -309,7 +312,7 @@ const btn=(txt,f,cls="")=>{const b=el("button",{className:"btn "+cls,type:"butto
 
 /* ---------- Compte ---------- */
 function updateAuth(){
-  const pro=kind==="pro";
+  const pro=kind==="pro"; $("#dcLogin").hidden = mode!=="login";
   $("#kEleve").textContent=t("kEleve"); $("#kPro").textContent=t("kPro");
   $("#kEleve").setAttribute("aria-selected",!pro); $("#kPro").setAttribute("aria-selected",pro);
   $("#fEleve").hidden=pro; $("#fPro").hidden=!pro; $("#fName").hidden=!(pro&&mode==="signup");
@@ -322,6 +325,8 @@ function updateAuth(){
 $("#kEleve").onclick=()=>{kind="eleve";updateAuth()}; $("#kPro").onclick=()=>{kind="pro";updateAuth()};
 function openAuth(m){mode=m; amsg.textContent=""; updateAuth(); auth.showModal()}
 $("#aswap").onclick=e=>{e.preventDefault();openAuth(mode==="login"?"signup":"login")};
+const dcRedirect=()=>location.origin+location.pathname;
+$("#dcLogin").onclick=()=>sb.auth.signInWithOAuth({provider:"discord",options:{redirectTo:dcRedirect()}});
 $("#aform").onsubmit=async e=>{
   e.preventDefault(); amsg.textContent=""; $("#asend").disabled=true;
   const pro=kind==="pro", password=$("#pwd").value;
@@ -338,6 +343,10 @@ $("#aform").onsubmit=async e=>{
   }
   $("#asend").disabled=false;
 };
+function dcButton(){
+  if(user.identities?.some(i=>i.provider==="discord")) return el("span",{className:"role"},t("dcLinked"));
+  return btn(t("dcLink"),async()=>{const {error}=await sb.auth.linkIdentity({provider:"discord",options:{redirectTo:dcRedirect()}}); if(error) alert(t("dcLinkFail"))},"alt");
+}
 const isStaff=u=>["prof","tuteur","admin"].includes(u?.app_metadata?.role);
 const isAdmin=u=>u?.app_metadata?.role==="admin";
 const roleLabel=r=>t(r==="prof"?"roleProf":r==="admin"?"roleAdmin":"roleTuteur");
@@ -348,7 +357,7 @@ function badge(){
 }
 function renderActions(){
   const a=$("#actions"); a.replaceChildren();
-  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal();refreshCanva()},""), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
+  if(user) a.append(el("span",{className:"hello"},`${t("hello")} ${user.user_metadata?.prenom||""} !`), badge(), btn(t("publish"),()=>{msg.textContent="";dlg.showModal();refreshCanva()},""), dcButton(), btn(t("logout"),()=>sb.auth.signOut(),"alt"));
   else a.append(btn(t("login"),()=>openAuth("login")), btn(t("signup"),()=>openAuth("signup"),"alt"));
 }
 sb.auth.onAuthStateChange((_e,session)=>{user=session?.user||null;renderActions();renderTabs();load();if(tab==="admin"&&isAdmin(user)) loadStaff(); if(tab==="network") loadNet();
@@ -667,6 +676,10 @@ function renderTools(){
   });
 }
 if(new URLSearchParams(location.search).get("canva")==="connected"){pendingCanva=true; try{history.replaceState(null,"",location.pathname)}catch{}}
+{ // retour d'un essai de connexion Discord refusé (compte Discord non lié)
+  const h=new URLSearchParams(location.hash.slice(1)+"&"+location.search.slice(1));
+  if(h.get("error_description")){ setTimeout(()=>alert(t("dcNotLinked")),300); try{history.replaceState(null,"",location.pathname)}catch{} }
+}
 applyLang();
 </script>
 </body>
